@@ -228,6 +228,7 @@ struct rtw_usb_drv usb_drv = {
 	.usbdrv.name = (char *)DRV_NAME,
 	.usbdrv.probe = rtw_dev_probe,
 	.usbdrv.disconnect = rtw_dev_remove,
+	.usbdrv.soft_unbind = 1, /* Stop hardware before USB core disables the endpoints. */
 	.usbdrv.id_table = rtw_usb_id_tbl,
 	.usbdrv.suspend =  rtw_dev_suspend,
 	.usbdrv.resume = rtw_dev_resume,
@@ -1002,7 +1003,8 @@ static void rtw_dev_remove(struct usb_interface *pusb_intf)
 
 	dvobj->processing_dev_remove = _TRUE;
 
-	dev_set_surprise_removed(dvobj);
+	if (interface_to_usbdev(pusb_intf)->state == USB_STATE_NOTATTACHED)
+		dev_set_surprise_removed(dvobj);
 
 	/* TODO: use rtw_os_ndevs_deinit instead at the first stage of driver's dev deinit function */
 #ifdef CONFIG_SCAN_SWITCH_USB_MODE
@@ -1022,7 +1024,6 @@ static void rtw_dev_remove(struct usb_interface *pusb_intf)
 #if defined(CONFIG_HAS_EARLYSUSPEND) || defined(CONFIG_ANDROID_POWER)
 	rtw_unregister_early_suspend(pwrctl);
 #endif
-	dev_set_drv_stopped(adapter_to_dvobj(padapter));	/*for stop thread*/
 #if 0 /*#ifdef CONFIG_CORE_CMD_THREAD*/
 	rtw_stop_cmd_thread(padapter);
 #endif
@@ -1034,6 +1035,9 @@ static void rtw_dev_remove(struct usb_interface *pusb_intf)
 
 	if (rtw_hw_is_init_completed(dvobj)) 
 		rtw_hw_stop(dvobj);
+
+	/* Keep firmware command TX enabled until the roles and hardware are stopped. */
+	dev_set_drv_stopped(dvobj);
 
 	rtw_usb_drop_all_phl_rx_pkt(dvobj);
 
