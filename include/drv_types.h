@@ -1834,7 +1834,6 @@ struct _ADAPTER {
 	#endif /* CONFIG_IOCTL_CFG80211 */
 
 	_nic_hdl pnetdev;
-	char old_ifname[IFNAMSIZ];
 
 	struct net_device_stats stats;
 	struct iw_statistics iwstats;

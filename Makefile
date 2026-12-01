@@ -900,6 +900,11 @@ export CC_STRIP = $(CROSS_COMPILE)strip
 endif
 
 ifneq ($(KERNELRELEASE),)
+# Some kernels backport the net_device argument to older release series.
+ifneq ($(shell grep -F -A2 '(*set_monitor_channel)' "$(srctree)/include/net/cfg80211.h" 2>/dev/null | grep -F 'struct net_device'),)
+EXTRA_CFLAGS += -DRTW_CFG80211_MONITOR_NETDEV
+endif
+
 ########### COMMON #################################
 include $(src)/common.mk
 

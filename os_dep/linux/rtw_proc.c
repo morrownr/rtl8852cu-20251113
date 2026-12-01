@@ -6295,7 +6295,6 @@ exit:
 void rtw_odm_proc_deinit(_adapter  *adapter)
 {
 	struct proc_dir_entry *dir_odm = NULL;
-	int i;
 
 	dir_odm = adapter->dir_odm;
 
@@ -6304,10 +6303,7 @@ void rtw_odm_proc_deinit(_adapter  *adapter)
 		return;
 	}
 
-	for (i = 0; i < odm_proc_hdls_num; i++)
-		remove_proc_entry(odm_proc_hdls[i].name, dir_odm);
-
-	remove_proc_entry("odm", adapter->dir_dev);
+	proc_remove(dir_odm);
 
 	adapter->dir_odm = NULL;
 
@@ -6365,53 +6361,28 @@ exit:
 
 void rtw_adapter_proc_deinit(struct net_device *dev)
 {
-	struct proc_dir_entry *drv_proc = get_rtw_drv_proc();
-	struct proc_dir_entry *dir_dev = NULL;
 	_adapter *adapter = rtw_netdev_priv(dev);
-	int i;
 
-	dir_dev = adapter->dir_dev;
-
-	if (dir_dev == NULL) {
-		rtw_warn_on(1);
+	if (!adapter->dir_dev)
 		return;
-	}
 
-	for (i = 0; i < adapter_proc_hdls_num; i++)
-		remove_proc_entry(adapter_proc_hdls[i].name, dir_dev);
-
-	rtw_odm_proc_deinit(adapter);
-	remove_proc_entry(dev->name, drv_proc);
-
+	if (adapter->dir_odm)
+		rtw_odm_proc_deinit(adapter);
+	proc_remove(adapter->dir_dev);
 	adapter->dir_dev = NULL;
 }
 
 void rtw_adapter_proc_replace(struct net_device *dev)
 {
-	struct proc_dir_entry *drv_proc = get_rtw_drv_proc();
-	struct proc_dir_entry *dir_dev = NULL;
 	_adapter *adapter = rtw_netdev_priv(dev);
-	int i;
 
-	dir_dev = adapter->dir_dev;
-
-	if (dir_dev == NULL) {
-		rtw_warn_on(1);
+	/* The stored proc entry remains valid across a netdev rename. */
+	if (!adapter->dir_dev)
 		return;
-	}
-
-	for (i = 0; i < adapter_proc_hdls_num; i++)
-		remove_proc_entry(adapter_proc_hdls[i].name, dir_dev);
-
-	rtw_odm_proc_deinit(adapter);
-
-	remove_proc_entry(adapter->old_ifname, drv_proc);
-
-	adapter->dir_dev = NULL;
-
+	rtw_adapter_proc_deinit(dev);
 	rtw_adapter_proc_init(dev);
-
 }
+
 #ifdef CONFIG_SELF_DIAG_INFO
 static void _phl_cmd_set(struct dvobj_priv *dvobj, char *cmd_string,
 			 enum rtw_proc_cmd_type type)

@@ -1815,7 +1815,8 @@ void rtw_phl_stop(void *phl)
 
 	PHL_INFO("%s\n", __func__);
 
-	_phl_cmd_send_msg_phy_on(phl_info);
+	if (!TEST_STATUS_FLAG(phl_info->phl_com->dev_state, RTW_DEV_SURPRISE_REMOVAL))
+		_phl_cmd_send_msg_phy_on(phl_info);
 
 	if (rtw_hal_is_inited(phl_info->phl_com, phl_info->hal))
 		_phl_interrupt_stop(phl_info);
